@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记忆2025 - 迈向2026</title>
+    <style>
+        /* --- 基础设置 --- */
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: white;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 高级黑背景 */
+        .nebula-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #0f0c1b 0%, #000 100%);
+            z-index: 0;
+        }
+
+        /* UI 层 */
+        #intro-layer, #final-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100; transition: opacity 1.5s ease;
+        }
+        #final-layer { opacity: 0; pointer-events: none; text-align: center; }
+
+        h1 {
+            font-size: clamp(3rem, 8vw, 6rem); 
+			font-weight: 700; 
+			letter-spacing: 0.2em;
+            background: linear-gradient(to bottom, #fff, #a5b4fc);
+			font-family: "Microsoft YaHei", sans-serif;
+            -webkit-background-clip: text; color: transparent; margin-bottom: 50px;
+        }
+
+        .final-msg {
+            font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 200; letter-spacing: 0.15em;
+            text-shadow: 0 0 40px rgba(255,255,255,0.6);
+        }
+
+        /*[...](asc_slot://start-slot-9) */
+		button {
+            padding: 16px 50px; font-size: 1rem; letter-spacing: 3px;
+            color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px; cursor: pointer; transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+        button:hover { background: white; color: black; box-shadow: 0 0 30px rgba(255,255,255,0.5); transform: scale(1.05); }
+
+        canvas { position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; }
+
+        /* 照片墙容器 */
+        #gallery-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 50; display: none;
+            perspective: 1500px; transform-style: preserve-3d;
+        }
+
+        /* 照片卡片 */
+        .photo-card {
+            position: absolute; left: 50%; top: 50%;
+            width: clamp(260px, 40vw, 360px); aspect-ratio: 3 / 4;
+            background: #fff; padding: 12px 12px 45px 12px;
+            box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1);
+            border-radius: 4px; opacity: 0;
+            transform: translate(-50%, -50%) scale(0.9) translateZ(-50px);
+            will-change: transform, opacity;
+            transition: opacity 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .photo-wrapper { width: 100%; height: 100%; background: #f0f0f0; overflow: hidden; position: relative; }
+        
+		.photo-title {
+            width: 100%; height: 10%; background: #1a1a1a;
+            display: flex; align-items: center; justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+			font-size: 1rem; color: #aaa; letter-spacing: 2px;
+            transform: scale(1.0); will-change: transform;
+        }
+		
+		.photo-content {
+            width: 100%; height: 90%; background: #1a1a1a;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Courier New', monospace; font-size: 1.2rem; color: #aaa; letter-spacing: 2px;
+            transform: scale(1.0); will-change: transform;
+        }
+
+		
+
+        .photo-enter { opacity: 1; transform: translate(-50%, -50%) scale(1) translateZ(0) rotate(var(--rot)); z-index: 10; }
+		.photo-enter .photo-title { animation: kenBurns 10s ease-out forwards; }
+        .photo-enter .photo-content { animation: kenBurns 10s ease-out forwards; }
+        @keyframes kenBurns { 0% { transform: scale(1.0); } 100% { transform: scale(1.15); } }
+
+        .photo-exit {
+            transform: translate(-50%, -50%) scale(0.01) rotate(var(--rot)); opacity: 1;
+            border-radius: 50%; background: #fff; padding: 0; box-shadow: 0 0 25px 5px rgba(255, 255, 255, 0.9);
+            transition: all 0.6s cubic-bezier(0.5, 0, 0.2, 1); border: none;
+        }
+        .photo-exit .photo-wrapper { opacity: 0; transition: opacity 0.2s; }
+        
+        .audio-tip { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.3); font-size: 12px; }
+		
+		.final-new-year {
+			font-size: clamp(3rem, 8vw, 6rem); 
+			font-weight: 700; 
+			letter-spacing: 0.2em;
+			background: linear-gradient(to bottom, #fff, #a5b4fc);
+			font-family: "Microsoft YaHei", sans-serif;
+			-webkit-background-clip: text; color: transparent; margin-bottom: 50px;
+		}
+    </style>
+</head>
+<body>
+
+    <!-- 音频资源 -->
+    <audio id="audio-bgm" loop><source src="bgm.mp3" type="audio/mp3"></audio>
+    <audio id="audio-boom"><source src="boom.wav" type="audio/wav"></audio>
+    <audio id="audio-firework"><source src="firework.wav" type="audio/wav"></audio>
+
+    <div class="nebula-bg"></div>
+
+    <div id="intro-layer">
+        <h1>记忆2025</h1>
+        <button id="start-btn">开启回忆</button>
+        <div class="audio-tip">♫ 推荐佩戴耳机体验</div>
+    </div>
+
+    <div id="final-layer">
+        <div class="final-msg">
+		<span class="final-new-year">2026</span>
+		<br>
+		<span style="font-size: 2.5rem; opacity: 0.8;letter-spacing: 0.3em;">心之所向皆绽放</span>
+		</div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+    <div id="gallery-layer"></div>
+
+<script>
+    /* --- 音频管理 --- */
+    const audioMgr = {
+        bgm: document.getElementById('audio-bgm'),
+        boom: document.getElementById('audio-boom'),
+        firework: document.getElementById('audio-firework'),
+        start() { this.bgm.volume=0.5; this.boom.volume=0.8; this.firework.volume=0.6; this.bgm.play().catch(()=>{}); },
+        playBoom() { this.boom.currentTime=0; this.boom.play().catch(()=>{}); },
+        playFirework() { const c=this.firework.cloneNode(); c.volume=0.4; c.play().catch(()=>{}); }
+    };
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const gallery = document.getElementById('gallery-layer');
+    const intro = document.getElementById('intro-layer');
+    const final = document.getElementById('final-layer');
+
+    let w, h, particles = [], state = 'idle', startTime = 0;
+    const PHOTO_TOTAL = 24;	// 照片数量
+    let currentPhotoIdx = 0;
+	let spawnIndex = 0; // 记录当前生成的粒子索引
+	
+	// 图片库链接
+	const aryUrlImage = [
+	
+	];
+	
+	// 背景音乐链接
+	const aryUrlMusic = [
+	
+	];
+
+
+    const CONFIG = {
+        pCount: 2500, thickness: 45, infDuration: 2200, explosionForce: 15,
+		spawnRate: 5, // 每帧生成的粒子数量 (控制增加速度)
+        colors: ['#A78BFA', '#C4B5FD', '#F5F3FF', '#8B5CF6'] 
+    };
+	
+	function getRandomRgbColor() {
+	  let r = Math.floor(Math.random() * 256);
+	  let g = Math.floor(Math.random() * 256);
+	  let b = Math.floor(Math.random() * 256);
+	  return `rgb(${r}, ${g}, ${b})`;
+	}
+
+    class Particle {
+        constructor() { this.reset(); }
+        reset() {
+            this.x = Math.random() * w; this.y = Math.random() * h;
+            this.vx = 0; this.vy = 0; this.tx = 0; this.ty = 0;
+            this.size = Math.random() * 1.5 + 0.5;
+            this.hue = 260 + Math.random() * 60;
+            this.sat = 80; this.light = 50 + Math.random() * 20;
+            this.alpha = 0; this.friction = 0.95; this.gravity = 0;
+        }
+        update() {
+            if (state === 'forming' || state === 'waiting' || state === 'collapsing') {
+                this.x += (this.tx - this.x) * 0.08; this.y += (this.ty - this.y) * 0.08;
+                this.alpha += (1 - this.alpha) * 0.05;
+                if (state === 'waiting') {
+                    const remain = CONFIG.infDuration - (Date.now() - startTime);
+                    if (remain < 500) this.light += (100 - this.light) * 0.1;
+                }
+            } else if (state === 'exploding' || state === 'fireworks') {
+                this.vx *= this.friction; this.vy *= this.friction; this.vy += this.gravity;
+                this.x += this.vx; this.y += this.vy; this.alpha *= 0.98;
+            } else if (state === 'galaxy') {
+                this.x += this.vx; this.y += this.vy;
+                if (this.x < 0) this.x = w; if (this.x > w) this.x = 0;
+                if (this.y < 0) this.y = h; if (this.y > h) this.y = 0;
+            }
+        }
+		
+        draw() {
+            //ctx.fillStyle = CONFIG.colors[Math.floor(CONFIG.colors.length)];// `hsla(${this.hue}, ${this.sat}%, ${this.light}%, ${this.alpha})`;
+			ctx.fillStyle = getRandomRgbColor();
+            ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    function init() { 
+		w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; 
+		
+	}
+
+    function createInfinity() {
+        particles = [];
+        const cx = w/2, cy = h/2, scale = Math.min(w, h)/2.5;
+        for (let i = 0; i < CONFIG.pCount; i++) {
+            const p = new Particle();
+            const t = (i / CONFIG.pCount) * 2 * Math.PI;
+            const denom = 1 + Math.sin(t) * Math.sin(t);
+            let tx = cx + (scale * Math.cos(t)) / denom;
+            let ty = cy + (scale * Math.sin(t) * Math.cos(t)) / denom;
+            const a = Math.random() * Math.PI * 2; const d = Math.random() * CONFIG.thickness;
+            p.tx = tx + Math.cos(a)*d; p.ty = ty + Math.sin(a)*d;
+            particles.push(p);
+        }
+    }
+
+    //[...](asc_slot://start-slot-11)
+	function explode(nextState) {
+        state = 'exploding';
+        audioMgr.playBoom(); // 播放爆炸音效
+        const cx = w/2, cy = h/2;
+        particles.forEach(p => {
+            const angle = Math.atan2(p.y - cy, p.x - cx) + (Math.random()-0.5);
+            const force = Math.random() * CONFIG.explosionForce + 5;
+            p.vx = Math.cos(angle) * force; p.vy = Math.sin(angle) * force;
+            p.light = 100;
+        });
+        setTimeout(() => { 
+            if(nextState === 'gallery') startGallery();
+            if(nextState === 'final') showFinalMessage();
+        }, 600);
+    }
+
+    function startGallery() {
+        state = 'galaxy';
+        particles.forEach(p => { p.vx = (Math.random()-0.5)*0.3; p.vy = (Math.random()-0.5)*0.3; });
+        gallery.style.display = 'block';
+        showNextPhoto();
+    }
+
+    function showNextPhoto() {
+        if (currentPhotoIdx >= PHOTO_TOTAL) {
+            setTimeout(collapseToInfinity, 500);
+            return;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        
+        const maxOffX = window.innerWidth * 0.2; 
+        const maxOffY = window.innerHeight * 0.15;
+        const offX = (Math.random() - 0.5) * 2 * maxOffX;
+        const offY = (Math.random() - 0.5) * 2 * maxOffY;
+        const rot = (Math.random() - 0.5) * 12; 
+
+        card.style.setProperty('--rot', rot + 'deg');
+        card.style.left = `calc(50% + ${offX}px)`;
+        card.style.top = `calc(50% + ${offY}px)`;
+
+        card.innerHTML = `
+            <div class="photo-wrapper">
+				<div class="photo-title">
+					MEMORY<br><span style="font-size:1.2em; line-height:1.5;">${String(currentPhotoIdx + 1).padStart(2,'0')}</span>
+				</div>
+                <div class="photo-content">
+                    <image src="pic/${String(currentPhotoIdx + 1)}.jpg" width="100%" height="100%" alt="image has gone." />
+                </div>
+            </div>
+        `;
+		
+        
+        gallery.appendChild(card);
+        void card.offsetWidth; 
+        card.classList.add('photo-enter');
+
+        const prev = card.previousElementSibling;
+        if(prev) {
+            const content = prev.querySelector('.photo-content');
+            if(content) content.style.animation = 'none';
+
+            prev.classList.remove('photo-enter');
+            prev.classList.add('photo-exit'); 
+
+            setTimeout(() => {
+                const rect = prev.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                prev.remove(); 
+                const star = new Particle();
+                star.x = centerX; star.y = centerY;
+                star.vx = (Math.random() - 0.5) * 0.2; 
+                star.vy = (Math.random() - 0.5) * 0.2;
+                star.size = Math.random() * 2 + 1;
+                star.light = 100; star.alpha = 1;
+                particles.push(star);
+            }, 600); 
+        }
+
+        currentPhotoIdx++;
+        setTimeout(showNextPhoto, 2000); 
+    }
+
+    function collapseToInfinity() {
+        const lastCard = gallery.querySelector('.photo-card');
+        if(lastCard) {
+            lastCard.classList.remove('photo-enter');
+            lastCard.classList.add('photo-exit');
+            setTimeout(() => {
+                const rect = lastCard.getBoundingClientRect();
+                const star = new Particle();
+                star.x = rect.left + rect.width/2; star.y = rect.top + rect.height/2;
+                star.vx = (Math.random()-0.5)*0.2; star.vy = (Math.random()-0.5)*0.2;
+                star.light = 100; star.alpha = 1;
+                particles.push(star);
+                lastCard.remove();
+            }, 600);
+        }
+
+        state = 'collapsing';
+        particles.forEach(p => { p.alpha = 0.8; p.light = 100; });
+        setTimeout(() => {
+            state = 'waiting'; startTime = Date.now();
+            setTimeout(() => explode('final'), 2000);
+        }, 1500);
+    }
+
+    function showFinalMessage() {
+        state = 'fireworks';
+        
+        // 启动烟花音效循环
+        const fwInterval = setInterval(() => {
+            audioMgr.playFirework();
+        }, 800);
+        setTimeout(() => clearInterval(fwInterval), 5000);
+
+        particles.forEach(p => {
+            p.gravity = 0.12; p.friction = 0.97;
+            p.hue = Math.random() * 360; p.size = Math.random() * 3 + 1;
+        });
+        final.style.opacity = 1;
+        final.style.pointerEvents = 'auto';
+		
+		setTimeout(() => {showParticlesInit();}, 3000);
+    }
+	
+	// 核心逻辑：动态添加粒子的函数
+	function spawnParticlesStep() {
+		if (spawnIndex < CONFIG.pCount / 3) {
+			const cx = w / 2;
+			const cy = h / 2;
+			const scale = Math.min(w, h) / 3;
+
+			// 每一帧生成一批粒子
+			for (let i = 0; i < CONFIG.spawnRate && spawnIndex < CONFIG.pCount / 3; i++) {
+				// 计算无限符号的路径点 (Bernoulli Lemniscate)
+				const t = (spawnIndex / CONFIG.pCount) * 2 * Math.PI;
+				const denom = 1 + Math.sin(t) * Math.sin(t);
+				let tx = cx + (scale * Math.cos(t)) / denom;
+				let ty = cy + (scale * Math.sin(t) * Math.cos(t)) / denom;
+
+				// 添加随机偏移厚度
+				const angle = Math.random() * Math.PI * 2;
+				const dist = Math.random() * CONFIG.thickness;
+				tx += Math.cos(angle) * dist;
+				ty += Math.sin(angle) * dist;
+				
+				let p = new Particle(tx, ty);
+				p.size /= 3;
+				particles.push(p);
+				spawnIndex++;
+			}
+		}
+	}	
+
+    function animate() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.fillRect(0, 0, w, h);
+		
+        ctx.globalCompositeOperation = 'lighter';
+        particles.forEach(p => { p.update(); p.draw(); });
+        ctx.globalCompositeOperation = 'source-over';
+
+        if (state === 'forming' && Date.now() - startTime > 1500) {
+            state = 'waiting'; startTime = Date.now();
+        } else if (state === 'waiting' && Date.now() - startTime > CONFIG.infDuration && currentPhotoIdx === 0) {
+            explode('gallery');
+        }
+        requestAnimationFrame(animate);
+    }
+	
+	function createInfinityForInit() {
+		particles = [];
+		spawnIndex = 0;
+		// const cx = w/2, cy = h/2, scale = Math.min(w, h)/3;
+		// for (let i = 0; i < CONFIG.pCount / 3; i++) {
+		// 		const p = new Particle();
+		// 		const t = (i / CONFIG.pCount) * 2 * Math.PI;
+		// 		const denom = 1 + Math.sin(t) * Math.sin(t);
+		// 		let tx = cx + (scale * Math.cos(t)) / denom;
+		// 		let ty = cy + (scale * Math.sin(t) * Math.cos(t)) / denom;
+		// 		const a = Math.random() * Math.PI * 2; 
+		// 		const d = Math.random() * CONFIG.thickness / 3;
+		// 		p.tx = tx + Math.cos(a)*d; 
+		// 		p.ty = ty + Math.sin(a)*d;
+		// 		p.size /= 2;
+		// 		particles.push(p);
+		// }
+	}
+	
+	function animateForInit() {
+		ctx.fillStyle = 'rgba(0, 0, 0, 0.25)'; ctx.fillRect(0, 0, w, h);
+		// 1. 调用生成函数
+		spawnParticlesStep();
+        ctx.globalCompositeOperation = 'lighter';
+        particles.forEach(p => { p.update(); p.draw(); });
+        ctx.globalCompositeOperation = 'source-over';
+
+        requestAnimationFrame(animateForInit);
+	}
+	
+	// 从头到尾的粒子
+	function showParticlesInit() {		
+		createInfinityForInit();
+        animateForInit();
+	}
+	
+	window.onload = function() {
+		showParticlesInit();
+	}
+
+    window.addEventListener('resize', init);
+    init();
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        audioMgr.start(); // 启动音频
+        intro.style.opacity = 0;
+        setTimeout(() => {
+            intro.style.display = 'none';
+            createInfinity();
+            state = 'forming'; startTime = Date.now();
+            animate();
+        }, 1000);
+    });
+
+</script>
+</body>
+</html>
